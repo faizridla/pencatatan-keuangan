@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pencatatan Keuangan Live</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --accent-color: #3498db;
+            --background-color: #f4f7f6;
+            --text-color: #333;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap; 
+            gap: 25px; 
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        /* Navigasi / Info User */
+        .top-bar {
+            width: 100%;
+            max-width: 1075px;
+            background: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: -5px;
+        }
+
+        .top-bar button {
+            background-color: #e74c3c;
+            width: auto;
+            margin-top: 0;
+            padding: 8px 15px;
+        }
+        
+        .top-bar button:hover { background-color: #c0392b; }
+
+        .container { background-color: #fff; border-radius: 10px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); overflow: hidden; width: 100%; }
+        .form-container { max-width: 400px; }
+        .table-container { max-width: 650px; }
+        .header { background-color: var(--primary-color); color: #fff; padding: 25px 20px; text-align: center; }
+        .header.table-header { background-color: #34495e; }
+        .header h2 { font-size: 22px; margin-bottom: 5px; }
+        .header p { font-size: 14px; opacity: 0.85; }
+        
+        form { padding: 25px 25px 30px; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; }
+        
+        button { width: 100%; padding: 14px; background-color: var(--accent-color); color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #2980b9; }
+
+        #pesan { margin-top: 15px; text-align: center; font-weight: bold; font-size: 14px; display: none; }
+        .sukses { color: #27ae60; } .gagal { color: #e74c3c; }
+
+        .summary-container { display: flex; justify-content: space-between; gap: 10px; padding: 20px; background-color: #f8f9fa; border-bottom: 2px solid #ddd; }
+        .summary-card { flex: 1; padding: 15px; border-radius: 8px; text-align: center; }
+        .summary-card.masuk { background-color: #d5f5e3; color: #27ae60; }
+        .summary-card.keluar { background-color: #fadbd8; color: #c0392b; }
+        .summary-card.saldo { background-color: #d6eaf8; color: #2980b9; }
+        .summary-card span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        .summary-card h3 { font-size: 18px; margin: 0; }
+
+        .table-wrapper { padding: 20px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px; font-size: 14px; }
+        thead tr { background-color: #f2f2f2; border-bottom: 2px solid #ddd; }
+        tbody tr { border-bottom: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+    <!-- Bar Navigasi Atas (Untuk Logout) -->
+    <div class="top-bar">
+        <div>Halo, <b id="namaUser">User</b>!</div>
+        <button id="btnLogout">Logout</button>
+    </div>
+
+    <!-- Bagian 1: Form Input Keuangan -->
+    <div class="container form-container">
+        <div class="header">
+            <h2>Pencatatan Keuangan</h2>
+            <p>Data tersimpan otomatis ke Excel</p>
+        </div>
+        <form id="formKeuangan">
+            <div class="form-group">
+                <label>Tanggal</label>
+                <input type="date" id="tanggal" required>
+            </div>
+            <div class="form-group">
+                <label>Keterangan</label>
+                <input type="text" id="keterangan" placeholder="Contoh: Beli modul sensor" required>
+            </div>
+            <div class="form-group">
+                <label>Nominal (Rp)</label>
+                <input type="number" id="nominal" placeholder="Contoh: 50000" required>
+            </div>
+            <div class="form-group">
+                <label>Tipe Transaksi</label>
+                <select id="tipe" required>
+                    <option value="" disabled selected>Pilih tipe...</option>
+                    <option value="Pemasukan">Pemasukan</option>
+                    <option value="Pengeluaran">Pengeluaran</option>
+                </select>
+            </div>
+            <button type="submit" id="btnSubmit">Simpan Data</button>
+            <div id="pesan"></div>
+        </form>
+    </div>
+
+    <!-- Bagian 2: Tabel Live Data & Ringkasan -->
+    <div class="container table-container">
+        <div class="header table-header">
+            <h2>Data Tersimpan</h2>
+            <p>Live data dari Excel</p>
+        </div>
+        
+        <!-- Kotak Ringkasan Saldo -->
+        <div class="summary-container">
+            <div class="summary-card masuk">
+                <span>Pemasukan</span><h3 id="teksPemasukan">Rp 0</h3>
+            </div>
+            <div class="summary-card keluar">
+                <span>Pengeluaran</span><h3 id="teksPengeluaran">Rp 0</h3>
+            </div>
+            <div class="summary-card saldo">
+                <span>Sisa Saldo</span><h3 id="teksSaldo">Rp 0</h3>
+            </div>
+        </div>
+        
+        <!-- Tabel -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Tipe</th></tr>
+                </thead>
+                <tbody id="bodyTabel">
+                    <!-- Data dari Excel akan muncul di sini -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Menghubungkan ke logika JavaScript Utama -->
+    <script src="app.js"></script>
+</body>
+</html>
